@@ -5727,7 +5727,8 @@ export class SongEditor {
                 break;
             case 68: // d
                 if (event.shiftKey) {
-                    
+                    this.doc.selection.insertDivider();
+                    event.preventDefault();
                 } else {
                     if (canPlayNotes) break;
                     if (needControlForShortcuts == (event.ctrlKey || event.metaKey)) {

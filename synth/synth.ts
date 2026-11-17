@@ -226,8 +226,8 @@ const enum SongTagCode {
     key = CharCode.k, // added in BeepBox URL version 2
     loopStart = CharCode.l, // added in BeepBox URL version 2
     reverb = CharCode.m, // added in BeepBox URL version 5, DEPRECATED
-    channelCount = CharCode.n, // added in BeepBox URL version 6
-    channelOctave = CharCode.o, // added in BeepBox URL version 3
+    channelCount = CharCode.n, // added in BeepBox URL version 6 //pastenkopie
+    channelOctave = CharCode.o, // added in BeepBox URL version 3 //pastenkopie
     patterns = CharCode.p, // added in BeepBox URL version 2
     effects = CharCode.q, // added in BeepBox URL version 7
     rhythm = CharCode.r, // added in BeepBox URL version 2
@@ -259,11 +259,11 @@ const enum SongTagCode {
     operatorWaves = CharCode.R, // added in JummBox URL version 4 for operatorWaves
     spectrum = CharCode.S, // added in BeepBox URL version 7
     startInstrument = CharCode.T, // added in BeepBox URL version 6
-    channelNames = CharCode.U, // added in JummBox URL version 4(?) for channelNames
+    channelNames = CharCode.U, // added in JummBox URL version 4(?) for channelNames //pastenkopie
     feedbackEnvelope = CharCode.V, // added in BeepBox URL version 6, DEPRECATED
     pulseWidth = CharCode.W, // added in BeepBox URL version 7
     aliases = CharCode.X, // added in JummBox URL version 4 for aliases, DEPRECATED, [UB] repurposed for PWM decimal offset (DEPRECATED as well)
-    //                      = CharCode.Y, 
+    dividers = CharCode.Y, // added in froupbox URL version 14
     //	                    = CharCode.Z,
     //	                    = CharCode.NUM_0,
     //	                    = CharCode.NUM_1,
@@ -3576,6 +3576,16 @@ export class Channel {
     }
 }
 
+export class Divider {
+    public position: number = 0;
+    public name: string = "Unnamed Divider";
+    public muted: boolean = false;
+    public isOpen: boolean = true;
+    constructor(position: number) {
+        this.position = position;
+    }
+}
+
 export class Song {
     private static readonly _format: string = Config.jsonFormat;
     private static readonly _oldestBeepboxVersion: number = 2;
@@ -3589,7 +3599,7 @@ export class Song {
     private static readonly _oldestSlarmoosBoxVersion: number = 1;
     private static readonly _latestSlarmoosBoxVersion: number = 5;
     private static readonly _oldestFroupBoxVersion: number = 1;
-    private static readonly _latestFroupBoxVersion: number = 13;
+    private static readonly _latestFroupBoxVersion: number = 14;
     // One-character variant detection at the start of URL to distinguish variants such as JummBox, Or Goldbox. "j" and "g" respectively
     //also "u" is ultrabox lol
     private static readonly _variant = 0x66; //"f" ~ froupbox
@@ -3618,6 +3628,7 @@ export class Song {
     public noiseChannelCount: number;
     public modChannelCount: number;
     public readonly channels: Channel[] = [];
+    public readonly dividers: Divider[] = [];
     public limitDecay: number = 4.0;
     public limitRise: number = 4000.0;
     public compressionThreshold: number = 1.0;
@@ -3969,6 +3980,7 @@ export class Song {
                 channel.bars.length = this.barCount;
             }
             this.channels.length = this.getChannelCount();
+            this.dividers.length = 0;
         }
     }
 
@@ -4026,6 +4038,20 @@ export class Song {
             buffer.push(base64IntToCharCode[this.channels[channelIndex].equaveDivisions >> 6], base64IntToCharCode[this.channels[channelIndex].equaveDivisions & 63]);
             buffer.push(base64IntToCharCode[this.channels[channelIndex].equaveNumerator >> 6], base64IntToCharCode[this.channels[channelIndex].equaveNumerator & 63]);
             buffer.push(base64IntToCharCode[this.channels[channelIndex].equaveDenominator >> 6], base64IntToCharCode[this.channels[channelIndex].equaveDenominator & 63]);
+        }
+        buffer.push(SongTagCode.dividers);
+        buffer.push(base64IntToCharCode[this.dividers.length]);
+        for (let divider: number = 0; divider < this.dividers.length; divider++) {
+            buffer.push(base64IntToCharCode[this.dividers[divider].position >> 6], base64IntToCharCode[this.dividers[divider].position & 63]);
+
+            // Length of the divider name string
+            var encodedChannelName: string = encodeURIComponent(this.dividers[divider].name);
+            buffer.push(base64IntToCharCode[encodedChannelName.length >> 6], base64IntToCharCode[encodedChannelName.length & 0x3f]);
+
+            // Actual encoded string follows
+            for (let i: number = 0; i < encodedChannelName.length; i++) {
+                buffer.push(encodedChannelName.charCodeAt(i));
+            }
         }
         buffer.push(SongTagCode.loopStart, base64IntToCharCode[this.loopStart >> 6], base64IntToCharCode[this.loopStart & 0x3f]);
         buffer.push(SongTagCode.loopEnd, base64IntToCharCode[(this.loopLength - 1) >> 6], base64IntToCharCode[(this.loopLength - 1) & 0x3f]);
@@ -5351,6 +5377,19 @@ export class Song {
                     this.channels[channelIndex].equaveDivisions = 12;
                     this.channels[channelIndex].equaveNumerator = 2;
                     this.channels[channelIndex].equaveDenominator = 1;
+                }
+            } break;
+            case SongTagCode.dividers: {
+                this.dividers.length = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                for (let divider = 0; divider < this.dividers.length; divider++) {
+                    this.dividers[divider] = new Divider((base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                    
+                    // Length of divider name string. Due to some crazy Unicode characters this needs to be 2 bytes...
+                    var dividerNameLength;
+                    dividerNameLength = ((base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                    this.dividers[divider].name = decodeURIComponent(compressed.substring(charIndex, charIndex + dividerNameLength));
+
+                    charIndex += dividerNameLength;
                 }
             } break;
             case SongTagCode.loopStart: {
@@ -8571,7 +8610,7 @@ export class Song {
             this.defaultEquaveNumerator = clamp(1, Config.equaveNumeratorMax, jsonObject["defaultEquaveNumerator"] | 0);
         }
 
-        if (jsonObject["defaultEquaveDivisions"] != undefined) {
+        if (jsonObject["defaultEquaveDenominator"] != undefined) {
             this.defaultEquaveDenominator = clamp(1, Config.equaveDenominatorMax, jsonObject["defaultEquaveDenominator"] | 0);
         }
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 froupbox developers and contributing authors, distributed under the GNU AGPL v3, see the accompanying LICENSE file.
 
 import { Algorithm, Dictionary, FilterType, SustainType, InstrumentType, EffectType, AutomationTarget, Config, effectsIncludeDistortion, LFOEnvelopeTypes, RandomEnvelopeTypes, getScaleIntervals, scaleToBools } from "../synth/SynthConfig";
-import { NotePin, Note, makeNotePin, Pattern, FilterSettings, FilterControlPoint, SpectrumWave, HarmonicsWave, Instrument, Channel, Song, Synth, clamp, JsCompressorParams } from "../synth/synth";
+import { NotePin, Note, makeNotePin, Pattern, FilterSettings, FilterControlPoint, SpectrumWave, HarmonicsWave, Instrument, Channel, Song, Synth, clamp, JsCompressorParams, Divider } from "../synth/synth";
 import { Preset, PresetCategory, EditorConfig } from "./EditorConfig";
 import { Change, ChangeGroup, ChangeSequence, UndoableChange } from "./Change";
 import { SongDocument } from "./SongDocument";
@@ -2124,6 +2124,24 @@ export class ChangeAddChannel extends ChangeGroup {
             doc.synth.computeLatestModValues();
             doc.recalcChannelNames = true;
         }
+    }
+}
+
+export class ChangeAddDivider extends Change {
+    constructor(doc: SongDocument, dividerPosition: number) {
+        super();
+
+        const newDivider = new Divider(dividerPosition);
+        let arrayPosition = 0;
+        for (let divider = 0; divider < doc.song.dividers.length; divider++) {
+            if (doc.song.dividers[divider].position <= dividerPosition) {
+                arrayPosition++;
+            }
+        }
+        doc.song.dividers.splice(arrayPosition, 0, newDivider);
+
+        this._didSomething();
+        doc.notifier.changed();
     }
 }
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 froupbox developers and contributing authors, distributed under the GNU AGPL v3, see the accompanying LICENSE file.
 
 import { ColorConfig } from "./ColorConfig";
-import { Config } from "../synth/SynthConfig";
+import { Config, getDividerPositions } from "../synth/SynthConfig";
 import { isMobile } from "./EditorConfig";
 import { SongDocument } from "./SongDocument";
 import { ChannelRow } from "./ChannelRow";
@@ -222,11 +222,27 @@ export class TrackEditor {
     }
 
     private _updateMousePos(event: MouseEvent): void {
+
+        //let offset = 0;console.log(channel);
+        //while ([0, 2, 3, 4, 6][offset] < channel) offset++;
+        //this._boxHighlight.setAttribute("y", "" + (1 + Config.barEditorHeight + ChannelRow.patternHeight * channel + ChannelRow.patternHeight * offset));
+
         const boundingRect: ClientRect = this._svg.getBoundingClientRect();
         this._mouseX = (event.clientX || event.pageX) - boundingRect.left;
         this._mouseY = (event.clientY || event.pageY) - boundingRect.top;
         this._mouseBar = Math.floor(Math.min(this._doc.song.barCount - 1, Math.max(0, this._mouseX / this._barWidth)));
         this._mouseChannel = Math.floor(Math.min(this._doc.song.getChannelCount() - 1, Math.max(0, (this._mouseY - Config.barEditorHeight) / ChannelRow.patternHeight)));
+        
+//         let tempMouseChannel = Math.floor(Math.min(this._doc.song.getChannelCount() - 1, Math.max(0, (this._mouseY - Config.barEditorHeight) / ChannelRow.patternHeight)));console.log(this._mouseChannel);
+// console.log("tempMouseChannel == " + tempMouseChannel);
+//         let offset = 0;console.log("let offset = " + offset);
+//         while ([0, 2, 3, 4, 6][offset] < tempMouseChannel) {
+//             console.log("[0, 2, 3, 4, 6][offset] < tempMouseChannel   " + ([0, 2, 3, 4, 6][offset] < tempMouseChannel));
+//             offset++;
+//             console.log("offset++   " + offset + "   " + [0, 2, 3, 4, 6][offset]);
+//         }
+
+//         this._mouseChannel = tempMouseChannel;
     }
 
     private _whenMousePressed = (event: MouseEvent): void => {
@@ -314,6 +330,8 @@ export class TrackEditor {
 
         if (this._mouseOver && !this._mousePressed && !selected && overTrackEditor) {
             this._boxHighlight.setAttribute("x", "" + (1 + this._barWidth * bar));
+            // let offset = 0;
+            // while ([0, 2, 3, 4, 6][offset] < channel) offset++;
             this._boxHighlight.setAttribute("y", "" + (1 + Config.barEditorHeight + ChannelRow.patternHeight * channel));
             this._boxHighlight.setAttribute("height", "" + (ChannelRow.patternHeight - 2));
             this._boxHighlight.setAttribute("width", "" + (this._barWidth - 2));
@@ -378,10 +396,37 @@ export class TrackEditor {
         if (this._channels.length != this._doc.song.getChannelCount()) {
 
             // Add new channel boxes if needed
+            // for (let y: number = this._channels.length; y < this._doc.song.getChannelCount(); y++) {
+            //     const channelRow: ChannelRow = new ChannelRow(this._doc, y);
+            //     this._channels[y] = channelRow;
+            //     this._channelRowContainer.appendChild(channelRow.container);
+            // }
+
+            const dividers = this._doc.song.dividers;
+
+            let channelsAndDividers = [];
+            for (let channel = 0; channel < this._doc.song.getChannelCount() - this._channels.length; channel++) {
+                channelsAndDividers.push([false, channel]);
+            }
+            console.log(dividers);
+            for (let divider = 0; divider < dividers.length; divider++) {
+                console.log(dividers[divider].position);
+                channelsAndDividers.push(dividers[divider].position, 0, [true, dividers[divider].position]);
+            }
+            
+console.log(this._channels.length);
+console.log(this._doc.song.getChannelCount());
+console.log(channelsAndDividers);
+            
             for (let y: number = this._channels.length; y < this._doc.song.getChannelCount(); y++) {
                 const channelRow: ChannelRow = new ChannelRow(this._doc, y);
-                this._channels[y] = channelRow;
-                this._channelRowContainer.appendChild(channelRow.container);
+                if (getDividerPositions(dividers).includes(y)) {
+                    this._channelRowContainer.appendChild(HTML.div({ class: "channelBox", style: `margin: 1px; height: ${ChannelRow.patternHeight - 2}px;` }, "thing"));
+                }
+                if (y < this._doc.song.getChannelCount()) {
+                    this._channels[y] = channelRow;
+                    this._channelRowContainer.appendChild(channelRow.container);
+                }
             }
 
             // Remove old channel boxes
@@ -457,9 +502,13 @@ export class TrackEditor {
         const editorHeight: number = this._doc.song.getChannelCount() * ChannelRow.patternHeight;
         if (this._renderedEditorHeight != editorHeight) {
             this._renderedEditorHeight = editorHeight;
-            this._svg.setAttribute("height", "" + (editorHeight + Config.barEditorHeight));
-            this._playhead.setAttribute("height", "" + (editorHeight + Config.barEditorHeight));
-            this.container.style.height = (editorHeight + Config.barEditorHeight) + "px";
+            // this._svg.setAttribute("height", "" + (editorHeight + Config.barEditorHeight));
+            // this._playhead.setAttribute("height", "" + (editorHeight + Config.barEditorHeight));
+            // this.container.style.height = (editorHeight + Config.barEditorHeight) + "px";
+            const dividerPositions = getDividerPositions(this._doc.song.dividers);
+            this._svg.setAttribute("height", "" + (editorHeight + Config.barEditorHeight) + (dividerPositions.length * (ChannelRow.patternHeight)));
+            this._playhead.setAttribute("height", "" + (editorHeight + Config.barEditorHeight) + (dividerPositions.length * (ChannelRow.patternHeight)));
+            this.container.style.height = (editorHeight + Config.barEditorHeight) + (dividerPositions.length * (ChannelRow.patternHeight)) + "px";
         }
 
         this._select.style.display = this._touchMode ? "" : "none";

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 froupbox developers and contributing authors, distributed under the GNU AGPL v3, see the accompanying LICENSE file.
 
-import { Song } from "./synth";
+import { Divider, Song } from "./synth";
 
 export interface Dictionary<T> {
     [K: string]: T;
@@ -1697,6 +1697,7 @@ export class Config {
     public static readonly noiseChannelCountMax: number = 60; //slarmoo: 60
     public static readonly modChannelCountMin: number = 0;
     public static readonly modChannelCountMax: number = 60; //slarmoo: 60
+    public static readonly dividerCountMax: number = 60;
     public static readonly noiseInterval: number = 6;
     public static readonly drumCount: number = 12;
     public static readonly pitchOctaves: number = 8;
@@ -2794,6 +2795,14 @@ export function scaleToBools(scale: string, equaveDivisions: number, equaveNumer
 }
 function validateNumber(num: string): boolean {
     return +num + "" == num;
+}
+
+export function getDividerPositions(dividers: Divider[]): number[] {
+    let dividerPositions = [];
+    for (let divider = 0; divider < dividers.length; divider++) {
+        dividerPositions.push(dividers[divider].position);
+    }
+    return dividerPositions;
 }
 
 export function colorizerValueToFreq(value: number): number {

@@ -6,7 +6,7 @@ import { ColorConfig } from "./ColorConfig";
 import { ChannelRow } from "./ChannelRow";
 import { InputBox } from "./HTMLWrapper";
 import { ChangeChannelOrder, ChangeChannelName, ChangeRemoveChannel } from "./changes";
-import { Config } from "../synth/SynthConfig";
+import { Config, getDividerPositions } from "../synth/SynthConfig";
 import { SongEditor } from "./SongEditor";
 
 //namespace beepbox {
@@ -27,6 +27,7 @@ export class MuteEditor {
         HTML.option({ value: "chnMute" }, "Mute Channel"),
         HTML.option({ value: "chnSolo" }, "Solo Channel"),
         HTML.option({ value: "chnInsert" }, "Insert Channel Below"),
+        HTML.option({ value: "dividerInsert" }, "Insert Divider Below"),
         HTML.option({ value: "chnDelete" }, "Delete This Channel"),
     );
 
@@ -119,10 +120,10 @@ export class MuteEditor {
 
         // Also, can't delete the last pitch channel.
         if (this._doc.song.pitchChannelCount == 1 && this._channelDropDownChannel == 0) {
-            this._channelDropDown.options[6].disabled = true;
+            this._channelDropDown.options[7].disabled = true;
         }
         else {
-            this._channelDropDown.options[6].disabled = false;
+            this._channelDropDown.options[7].disabled = false;
         }
     }
 
@@ -180,6 +181,10 @@ export class MuteEditor {
                 this._doc.channel = this._channelDropDownChannel;
                 this._doc.selection.resetBoxSelection();
                 this._doc.selection.insertChannel();
+                break;
+            }
+            case "dividerInsert": {
+                this._doc.selection.insertDivider(this._channelDropDownChannel);
                 break;
             }
             case "chnDelete": {
@@ -292,6 +297,19 @@ export class MuteEditor {
                 this.container.appendChild(muteContainer);
                 this._buttons[y] = muteContainer;
                 this._channelCounts[y] = channelCountText;
+
+                if (getDividerPositions(this._doc.song.dividers).includes(y)) {
+                    this.container.appendChild(HTML.div({ style: `align-items: center; height: 20px; margin: 0px; display: table; flex-direction: row; justify-content: space-between;` }, [
+                        HTML.div({ style: "display: table-cell; -webkit-text-stroke: 1.5px; vertical-align: middle; text-align: center; -webkit-user-select: none; -webkit-touch-callout: none; -moz-user-select: none; -ms-user-select: none; user-select: none; pointer-events: none; width: 12px; height: 20px; transform: translate(0px, 1px);" }),
+                        HTML.div({ style: `display: block; pointer-events: none; width: 16px; height: ${ChannelRow.patternHeight}px; transform: translate(2px, 1px);` })
+                    ]));
+                }
+
+                if (y < this._doc.song.getChannelCount()) {
+                    this.container.appendChild(muteContainer);
+                    this._buttons[y] = muteContainer;
+                    this._channelCounts[y] = channelCountText;
+                }
             }
 
             for (let y: number = this._doc.song.getChannelCount(); y < this._buttons.length; y++) {
@@ -369,7 +387,7 @@ export class MuteEditor {
 
         if (startingChannelCount != this._buttons.length || this._renderedChannelHeight != ChannelRow.patternHeight) {
             this._renderedChannelHeight = ChannelRow.patternHeight;
-            this._editorHeight = Config.barEditorHeight + this._doc.song.getChannelCount() * ChannelRow.patternHeight;
+            this._editorHeight = Config.barEditorHeight + (this._doc.song.getChannelCount() + getDividerPositions(this._doc.song.dividers).length) * ChannelRow.patternHeight;
             this._channelNameDisplay.style.setProperty("display", "none");
             this.container.style.height = (this._editorHeight + 16) + "px";
 
