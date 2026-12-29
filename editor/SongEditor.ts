@@ -891,6 +891,7 @@ export class SongEditor {
             option({ value: "bisectionalModNotes" }, "Use Bisectional Mod Notes"),
             option({ value: "simplifiedEffects" }, "Use Simplified Effect Interface"),
             option({ value: "collapseEffects" }, "Collapse Effects By Default"),
+            option({ value: "hideUi" }, "Hide UI with Shift + W"),
             option({ value: "showChannelName" }, "Show Channel Name"),
             option({ value: "showChannelTuning" }, "Show Channel Tuning"),
             option({ value: "showDescription" }, "Show Description"),
@@ -2212,7 +2213,7 @@ export class SongEditor {
         this._patternEditor.container,
         this._patternEditorNext.container,
     );
-    private readonly _patternArea: HTMLDivElement = div({ class: "pattern-area" },
+    private readonly _patternArea: HTMLDivElement = div({ id: "pattern-area", class: "pattern-area" },
         this._piano.container,
         this._patternEditorRow,
         this._octaveScrollBar.container,
@@ -2230,7 +2231,7 @@ export class SongEditor {
         this._trackVisibleArea,
     );
     public readonly _barScrollBar: BarScrollBar = new BarScrollBar(this.doc);
-    private readonly _trackArea: HTMLDivElement = div({ class: "track-area" },
+    private readonly _trackArea: HTMLDivElement = div({ id: "track-area", class: "track-area" },
         this._trackAndMuteContainer,
         this._barScrollBar.container,
     );
@@ -2252,7 +2253,7 @@ export class SongEditor {
         this._modulatorGroup
     );
 
-    public readonly _settingsArea: HTMLDivElement = div({ class: "settings-area noSelection" },
+    public readonly _settingsArea: HTMLDivElement = div({ id: "settings-area", class: "settings-area noSelection" },
         div({ class: "version-area" },
             div({ style: `text-align: center; margin: 3px 0; color: ${ColorConfig.secondaryText};` },
                 this._songTitleInputBox.input, this._songDetailsButton
@@ -2279,7 +2280,7 @@ export class SongEditor {
         this._instrumentSettingsArea,
     );
 
-    public readonly mainLayer: HTMLDivElement = div({ class: "beepboxEditor", tabIndex: "0" },
+    public readonly mainLayer: HTMLDivElement = div({ id: "mainLayerBeepboxEditor", class: "beepboxEditor", tabIndex: "0" },
         this._patternArea,
         this._trackArea,
         this._settingsArea,
@@ -3418,6 +3419,12 @@ export class SongEditor {
 
             const beepboxEditorContainer: HTMLElement = document.getElementById("beepboxEditorContainer")!;
 
+            if (this.doc.prefs.hideUi) {
+                // beepboxEditorContainer.style.display = "none";
+            } else {
+                // beepboxEditorContainer.style.display = "";
+            }
+
             if (this.doc.prefs.showDescription == false) {
                 beepboxEditorContainer.style.paddingBottom = "0";
                 beepboxEditorContainer.style.borderStyle = "none";
@@ -3488,6 +3495,7 @@ export class SongEditor {
             (prefs.bisectionalModNotes ? textOnIcon : textOffIcon) + "Use Bisectional Mod Notes",
             (prefs.simplifiedEffects ? textOnIcon : textOffIcon) + "Use Simplified Effect Interface",
             (prefs.collapseEffects ? textOnIcon : textOffIcon) + "Collapse Effects By Default",
+            (prefs.hideUi ? textOnIcon : textOffIcon) + "Hide UI with Shift + W",
             (prefs.showChannelName ? textOnIcon : textOffIcon) + "Show Channel Name",
             (prefs.showChannelTuning ? textOnIcon : textOffIcon) + "Show Channel Tuning",
             (prefs.showDescription ? textOnIcon : textOffIcon) + "Show Description",
@@ -6041,7 +6049,34 @@ export class SongEditor {
                 break;
             case 87: // w
                 if (canPlayNotes) break;
-                this._openPrompt("moveNotesSideways");
+                if (event.shiftKey) {
+                    const hideUi = this.doc.prefs.hideUi;
+
+                    const patternArea: HTMLElement = document.getElementById("pattern-area")!;
+                    const trackArea: HTMLElement = document.getElementById("track-area")!;
+                    const settingsArea: HTMLElement = document.getElementById("settings-area")!;
+
+                    if (patternArea.style.display == "" && hideUi) {
+                        patternArea.style.display = "none";
+                    } else if (patternArea.style.display == "none") {
+                        patternArea.style.display = "";
+                        this._patternEditor.render();
+                        this._patternEditorPrev.render();
+                        this._patternEditorNext.render();
+                    }
+                    if (trackArea.style.display == "" && hideUi) {
+                        trackArea.style.display = "none";
+                    } else if (trackArea.style.display == "none") {
+                        trackArea.style.display = "";
+                    }
+                    if (settingsArea.style.display == "" && hideUi) {
+                        settingsArea.style.display = "none";
+                    } else if (settingsArea.style.display == "none") {
+                        settingsArea.style.display = "";
+                    }
+                } else {
+                    this._openPrompt("moveNotesSideways");
+                }
                 break;
             case 73: // i
                 if (canPlayNotes) break;
@@ -6977,6 +7012,9 @@ export class SongEditor {
                 break;
             case "collapseEffects":
                 this.doc.prefs.collapseEffects = !this.doc.prefs.collapseEffects;
+                break;
+            case "hideUi":
+                this.doc.prefs.hideUi = !this.doc.prefs.hideUi;
                 break;
             case "clipWithSongVolume":
                 this.doc.prefs.clipWithSongVolume = !this.doc.prefs.clipWithSongVolume;

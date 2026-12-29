@@ -47,6 +47,7 @@ export class Preferences {
 	public bisectionalModNotes: boolean;
 	public simplifiedEffects: boolean;
 	public collapseEffects: boolean;
+	public hideUi: boolean;
 	public showChannelName: boolean;
 	public showChannelTuning: boolean;
 	public clipWithSongVolume: boolean;
@@ -95,6 +96,7 @@ export class Preferences {
 		this.bisectionalModNotes = window.localStorage.getItem("bisectionalModNotes") != "false";
 		this.simplifiedEffects = window.localStorage.getItem("simplifiedEffects") == "true";
 		this.collapseEffects = window.localStorage.getItem("collapseEffects") == "true";
+		this.hideUi = window.localStorage.getItem("hideUi") == "true";
 		this.showChannelName = window.localStorage.getItem("showChannelName") != "false";
 		this.showChannelTuning = window.localStorage.getItem("showChannelTuning") != "false";
 		this.clipWithSongVolume = window.localStorage.getItem("clipWithSongVolume") != "false";
@@ -155,6 +157,7 @@ export class Preferences {
 		window.localStorage.setItem("bisectionalModNotes", this.bisectionalModNotes ? "true" : "false");
 		window.localStorage.setItem("simplifiedEffects", this.simplifiedEffects ? "true" : "false");
 		window.localStorage.setItem("collapseEffects", this.collapseEffects ? "true" : "false");
+		window.localStorage.setItem("hideUi", this.hideUi ? "true" : "false");
 		window.localStorage.setItem("showChannelName", this.showChannelName ? "true" : "false");
 		window.localStorage.setItem("showChannelTuning", this.showChannelTuning ? "true" : "false");
 		window.localStorage.setItem("clipWithSongVolume", this.clipWithSongVolume ? "true" : "false");
