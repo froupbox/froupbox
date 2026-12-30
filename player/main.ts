@@ -21,6 +21,7 @@ import { SongPlayerLayout } from "./Layout";
 	let pauseButtonDisplayed: boolean = false;
 	let animationRequest: number | null;
 	let zoomEnabled: boolean = false;
+	let songPlayerZoom: number = 1;
 	let timelineWidth: number = 1;
 	let outVolumeHistoricTimer: number = 0;
 	let outVolumeHistoricCap: number = 0;
@@ -227,6 +228,8 @@ import { SongPlayerLayout } from "./Layout";
 		zoomButton2,
 	);
 	
+	const zoomInput: HTMLInputElement = input({ type: "number", value: "1", min: 1, max: 999, step: 1, style: "width: 4em; font-size: 80%;" });
+	
 		const timeline: SVGSVGElement = svg({class: "timeline",style: "min-width: 0; min-height: 0; touch-action: pan-y pinch-zoom;"});
 		const playhead: HTMLDivElement = div({class: "playhead",style: `position: absolute; left: 0; top: 0; width: 2px; height: 100%; background: ${ColorConfig.playhead}; pointer-events: none;`});
 		const piano = svg({ style: "pointer-events: none; display: block; margin: 0 auto;" });
@@ -280,6 +283,7 @@ import { SongPlayerLayout } from "./Layout";
 					volumeIcon,
 					volumeSlider,
 					zoomButton,
+					zoomInput,
 					volumeBarContainerDiv,
 					),
 					div({class: "control-center row",id:"row2",style: `display: flex; align-items: center;`},
@@ -569,6 +573,12 @@ import { SongPlayerLayout } from "./Layout";
 		renderTimeline();
 	}
 	
+	function changeZoom(): void {
+		songPlayerZoom = parseInt(zoomInput.value);
+		setLocalStorage("songPlayerZoomValue", zoomInput.value);
+		renderTimeline();
+	}
+	
 	function onTimelineMouseDown(event: MouseEvent): void {
 		draggingPlayhead = true;
 		onTimelineMouseMove(event);
@@ -750,7 +760,8 @@ import { SongPlayerLayout } from "./Layout";
 					windowPitchCount = windowOctaves * 12 + 1;
 					const semitoneHeight: number = (timelineHeight - 1) / windowPitchCount;
 					const targetBeatWidth: number = Math.max(8, semitoneHeight * 4);
-					timelineWidth = Math.max(boundingRect.width, targetBeatWidth * synth.song.barCount * synth.song.beatsPerBar);
+
+					timelineWidth = songPlayerZoom * Math.max(boundingRect.width, targetBeatWidth * synth.song.barCount * synth.song.beatsPerBar);
 					if (useVertical) {
 						timelineContainer.style.transform = `translateX(-${timelineWidth / 2}px) rotate(-90deg) translateX(${timelineWidth / 2}px) translateY(${timelineHeight / 2}px) scaleY(-1)`; 
 						pianoContainer.style.minHeight = "140px";
@@ -1053,6 +1064,11 @@ import { SongPlayerLayout } from "./Layout";
 	if (getLocalStorage("zoomMode") != null) {
 		zoomEnabled = getLocalStorage("zoomMode")! == "true";
 	}
+	if (getLocalStorage("songPlayerZoomValue") != null) {
+		const songPlayerZoomValue = parseInt(getLocalStorage("songPlayerZoomValue")!);
+		songPlayerZoom = songPlayerZoomValue;
+		zoomInput.value = songPlayerZoomValue.toString();
+	}
 	setSynthVolume();
 	
 	window.addEventListener("resize", onWindowResize);
@@ -1091,6 +1107,7 @@ import { SongPlayerLayout } from "./Layout";
 	loopButton.addEventListener("click", onToggleLoop);
 	volumeSlider.addEventListener("input", onVolumeChange);
 	zoomButton.addEventListener("click", onToggleZoom);
+    zoomInput.addEventListener("change", changeZoom);
 	copyLink.addEventListener("click", onCopyClicked);
 	shareLink.addEventListener("click", onShareClicked);
 	window.addEventListener("hashchange", hashUpdatedExternally);

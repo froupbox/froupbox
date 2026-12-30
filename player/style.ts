@@ -146,7 +146,7 @@ document.head.appendChild(HTML.style({type: "text/css"}, `
 		width: 25%;
 	}
 	.timeline-bar-progress {
-		background: var(--progress-bar, var(--text-selection, rgb(0, 255, 0)));
+		background: ${ColorConfig.linkAccent};
 	}
 	.layout-option input:checked ~ * {
 		color:var(--primary-text) !important;
@@ -298,5 +298,14 @@ document.head.appendChild(HTML.style({type: "text/css"}, `
 		border-radius: 2px;
 		background: ${ColorConfig.primaryText};
 		cursor: pointer;
+	}
+	input[type=number] {
+		font-size: inherit;
+		font-weight: inherit;
+		font-family: inherit;
+		background: transparent;
+		text-align: center;
+		border: 1px solid ${ColorConfig.inputBoxOutline};
+		color: ${ColorConfig.primaryText};
 	}
 `)); 
